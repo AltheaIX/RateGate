@@ -9,38 +9,38 @@ type Transport interface {
 }
 
 type Dispatcher struct {
-	sem   chan struct{}
-	tasks chan string
-	wg    sync.WaitGroup
+	worker    int
+	tasks     chan string
+	wg        sync.WaitGroup
+	transport Transport
 }
 
-func NewDispatcher() *Dispatcher {
+func NewDispatcher(workerSize int, transport Transport) *Dispatcher {
 	d := &Dispatcher{
-		sem:   make(chan struct{}, 5),
-		tasks: make(chan string, 100),
-		wg:    sync.WaitGroup{},
+		worker:    workerSize,
+		tasks:     make(chan string, 100),
+		wg:        sync.WaitGroup{},
+		transport: transport,
 	}
 
-	go d.Start()
+	d.Start()
 
 	return d
 }
 
 func (d *Dispatcher) Start() {
-	for task := range d.tasks {
-		d.sem <- struct{}{}
-		d.wg.Add(1)
-
-		go func(task string) {
-			defer func() {
-				<-d.sem
+	for i := 0; i < d.worker; i++ {
+		go func() {
+			for task := range d.tasks {
+				d.transport.Send(task)
 				d.wg.Done()
-			}()
-		}(task)
+			}
+		}()
 	}
 }
 
 func (d *Dispatcher) Add(content string) {
+	d.wg.Add(1)
 	d.tasks <- content
 }
 
