@@ -4,10 +4,6 @@ import (
 	"sync"
 )
 
-type Transport interface {
-	Send(content string)
-}
-
 type Dispatcher struct {
 	worker    int
 	tasks     chan string
