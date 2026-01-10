@@ -38,10 +38,25 @@ func BenchmarkSend(b *testing.B) {
 	defer cleanup()
 
 	discord := NewDiscord(url)
+	b.ResetTimer()
+
+	for i := 0; i < b.N; i++ {
+		discord.Send("test")
+	}
+}
+
+func BenchmarkIntegration(b *testing.B) {
+	url, cleanup := startLocalServer()
+	defer cleanup()
+
+	discord := NewDiscord(url)
 	dispatcher := NewDispatcher(5, discord)
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
 		dispatcher.Add("test")
 	}
+
+	dispatcher.Close()
+	b.StopTimer()
 }
